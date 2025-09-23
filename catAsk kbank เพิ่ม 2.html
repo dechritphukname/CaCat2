@@ -3,239 +3,431 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ถาม-ตอบเรื่องแมว | Cat Q&A</title>
+    <title>โปรแกรมตรวจจับและติดตามวัตถุ</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
         body {
-            font-family: 'Kanit', sans-serif;
-            background: linear-gradient(135deg, #fbeffb 0%, #e0f7fa 100%);
-            position: relative;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #374151;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             min-height: 100vh;
+            padding: 1rem;
         }
-        .glass {
-            background: rgba(255,255,255,0.88);
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-            backdrop-filter: blur(8px);
-            border: 2px solid #fbcfe8;
+        .container {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            padding: 2rem;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
-        .cat-emoji {
-            font-size: 2.5rem;
-            animation: bounce 1.5s infinite alternate;
-            filter: drop-shadow(0 2px 8px #f9a8d4);
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-top: 75%;
+            margin-bottom: 1.5rem;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            background: #f9fafb;
         }
-        @keyframes bounce {
-            to { transform: translateY(-10px);}
+        #video, #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
         }
-        /* พื้นหลังแมวจางๆ */
-        .cat-bg {
-            position: fixed;
-            inset: 0;
-            z-index: 0;
+        #video {
+            display: none;
+        }
+        .detection-box {
+            position: absolute;
+            border: 3px solid #10b981;
+            border-radius: 4px;
+            background: rgba(16, 185, 129, 0.1);
             pointer-events: none;
-            opacity: 0.10;
-            background: url('https://cdn.pixabay.com/photo/2017/01/31/13/14/cat-2022346_1280.png') repeat center center;
-            background-size: 250px;
+            transition: all 0.1s ease;
         }
-        /* ปรับสีปุ่มและข้อความ */
-        .btn-cute {
-            background: linear-gradient(90deg, #f9a8d4 0%, #a5b4fc 100%);
-            color: #fff;
+        .detection-label {
+            position: absolute;
+            background: #10b981;
+            color: white;
+            padding: 2px 6px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 3px;
+            top: -25px;
+            left: 0;
+        }
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
             border: none;
         }
-        .btn-cute:hover {
-            background: linear-gradient(90deg, #f472b6 0%, #818cf8 100%);
-            transform: scale(1.05);
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
         }
-        .response-success {
-            color: #22c55e;
+        .btn-primary:hover {
+            background: #2563eb;
         }
-        .response-warning {
-            color: #f59e42;
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
         }
-        /* เพิ่มไอคอนแมวใน textarea */
-        .input-cat-wrapper {
-            position: relative;
+        .btn-secondary:hover {
+            background: #4b5563;
         }
-        .input-cat-wrapper .cat-input-icon {
-            position: absolute;
-            left: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-            font-size: 1.7rem;
-            pointer-events: none;
-            z-index: 2;
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            width: 100%;
+            margin-top: 1rem;
         }
-        .input-cat-wrapper textarea {
-            padding-left: 3.2rem !important;
-            background: #fdf6fd;
+        .stat-card {
+            background: #f3f4f6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
         }
-        /* เพิ่มขอบสีพาสเทล */
-        textarea:focus {
-            border-color: #f9a8d4 !important;
-            box-shadow: 0 0 0 2px #f9a8d4;
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6b7280;
         }
     </style>
-    <script>
-        // เพิ่มฟังก์ชันสำหรับสุขภาพแมว
-        function getHealthAnswer(question) {
-            const q = question.toLowerCase().trim();
-            if ((q.includes('แมว') || q.includes('แมวของฉัน')) && (q.includes('ป่วย') || q.includes('ไม่สบาย'))) {
-                return {
-                    text: 'หากแมวมีอาการป่วย เช่น ซึม เบื่ออาหาร อาเจียน หรือท้องเสีย ควรพาไปพบสัตวแพทย์ทันทีเพื่อรับการวินิจฉัยและรักษา',
-                    icon: '🏥',
-                    type: 'warning'
-                };
-            } else if ((q.includes('แมว') || q.includes('แมวของฉัน')) && (q.includes('อาเจียน') || q.includes('อ้วก'))) {
-                return {
-                    text: 'แมวอาเจียนอาจเกิดจากกินอาหารเร็วเกินไป ขนติดคอ หรือปัญหาสุขภาพ หากอาเจียนบ่อยหรือมีอาการอื่นร่วม ควรพบสัตวแพทย์',
-                    icon: '🤢',
-                    type: 'warning'
-                };
-            } else if ((q.includes('แมว') || q.includes('แมวของฉัน')) && (q.includes('ขนร่วง'))) {
-                return {
-                    text: 'ขนร่วงในแมวอาจเกิดจากผลัดขนตามฤดูกาล ภูมิแพ้ หรือโรคผิวหนัง หากขนร่วงเป็นหย่อมหรือมีแผล ควรปรึกษาสัตวแพทย์',
-                    icon: '🐾',
-                    type: 'warning'
-                };
-            } else if ((q.includes('แมว') || q.includes('แมวของฉัน')) && (q.includes('รักษา') || q.includes('ดูแลเมื่อป่วย'))) {
-                return {
-                    text: 'หากแมวป่วยควรแยกแมวออกจากสัตว์อื่น ให้พักผ่อน ดูแลเรื่องอาหารน้ำ และพาไปพบสัตวแพทย์เพื่อรับการรักษาที่ถูกต้อง',
-                    icon: '💊',
-                    type: 'warning'
-                };
-            }
-            // เพิ่มคำถาม-ตอบ ความสุขของแมว และวิธีดูแล
-            else if ((q.includes('แมว') || q.includes('แมวของฉัน')) && (q.includes('ความสุข') || q.includes('แมวมีความสุขไหม'))) {
-                return {
-                    text: 'แมวที่มีความสุขจะแสดงออกด้วยการนอนเหยียดตัว ขดตัวข้างเจ้าของ ส่งเสียงเพอร์ หรือเล่นของเล่น หากแมวดูผ่อนคลายและกินอาหารดี แสดงว่ามีความสุข',
-                    icon: '😻',
-                    type: 'success'
-                };
-            } else if ((q.includes('แมว') || q.includes('แมวของฉัน')) && (q.includes('ดูแล') || q.includes('วิธีดูแล') || q.includes('ทำให้แมวมีความสุข'))) {
-                return {
-                    text: 'ดูแลแมวให้มีความสุขด้วยการให้อาหารที่เหมาะสม น้ำสะอาด ของเล่น กระบะทรายสะอาด และให้เวลากับแมว รวมถึงพาไปตรวจสุขภาพประจำปี',
-                    icon: '🧶',
-                    type: 'success'
-                };
-            }
-            return null;
-        }
-    </script>
 </head>
-<body class="min-h-screen flex items-center justify-center">
+<body>
 
-    <div class="glass rounded-2xl p-8 md:p-12 w-full max-w-xl mx-4">
-        <div class="flex flex-col items-center mb-6">
-            <span class="cat-emoji mb-2">🐾</span>
-            <h1 class="text-4xl font-bold text-indigo-700 mb-1">ถาม-ตอบเรื่องแมว</h1>
-            <p class="text-gray-500 text-center">อยากรู้เรื่องแมว? ถามได้เลย!</p>
-        </div>
+<div class="container">
+    <h1 class="text-3xl font-bold mb-4 text-center text-gray-800">โปรแกรมตรวจจับและติดตามวัตถุ</h1>
+    <p class="text-lg text-gray-600 mb-6 text-center">
+        โปรแกรมจะใช้กล้องหน้าเพื่อสตรีมภาพสดและตรวจจับการเคลื่อนไหวของวัตถุ
+    </p>
 
-        <div class="mb-4">
-            <textarea id="question-input" rows="3"
-                class="w-full p-4 border-2 border-indigo-200 rounded-xl focus:outline-none focus:border-indigo-500 transition"
-                placeholder="พิมพ์คำถามเกี่ยวกับแมว เช่น แมวควรกินอะไร?"></textarea>
-        </div>
-        <button id="submit-button"
-            class="w-full bg-gradient-to-r from-indigo-500 to-teal-400 text-white font-semibold py-3 rounded-xl shadow-md hover:from-indigo-600 hover:to-teal-500 transition transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-400">
-            ส่งคำถาม
-        </button>
-
-        <div id="response-box" class="hidden mt-8">
-            <div id="response-icon" class="text-3xl mb-2"></div>
-            <div id="response-text" class="text-lg font-medium"></div>
-        </div>
-
-        <div class="mt-10 text-center text-xs text-gray-400">
-            © 2025 Cat Q&A | ทำโดย พ่อสายรุ่ง&สายสิญจน์ <span class="text-pink-400">♥</span>
-        </div>
-        <div class="mt-2 text-center text-xs text-gray-500">
-            ส่งกำลังใจ 0-218-38132-4 กสิกร  เดชฤทธิ์ ผ
-        </div>
+    <div class="controls">
+        <button id="startBtn" class="btn btn-primary">เริ่มการตรวจจับ</button>
+        <button id="stopBtn" class="btn btn-secondary" disabled>หยุดการตรวจจับ</button>
+        <select id="sensitivitySelect" class="btn btn-secondary">
+            <option value="30">ความไว: ต่ำ</option>
+            <option value="20" selected>ความไว: ปานกลาง</option>
+            <option value="10">ความไว: สูง</option>
+        </select>
     </div>
 
-    <script>
-        const questionInput = document.getElementById('question-input');
-        const submitButton = document.getElementById('submit-button');
-        const responseBox = document.getElementById('response-box');
-        const responseText = document.getElementById('response-text');
-        const responseIcon = document.getElementById('response-icon');
+    <div class="video-container">
+        <video id="video" preload="auto" autoplay muted playsinline></video>
+        <canvas id="canvas"></canvas>
+    </div>
 
-        function getAnswer(question) {
-            const q = question.toLowerCase().trim();
-            if (q.includes('แมว') && q.includes('กินอะไร')) {
-                return {
-                    text: 'แมวควรกินอาหารที่มีโปรตีนสูง เช่น เนื้อสัตว์ ปลา หรืออาหารแมวสำเร็จรูปที่มีคุณภาพดี หลีกเลี่ยงอาหารคนและของหวาน',
-                    icon: '🍗',
-                    type: 'success'
-                };
-            } else if (q.includes('แมว') && (q.includes('นิสัย') || q.includes('นิสัยใจคอ'))) {
-                return {
-                    text: 'แมวมีนิสัยรักอิสระ ชอบสำรวจ ชอบเล่น และบางครั้งก็ขี้อ้อนกับเจ้าของมาก ๆ',
-                    icon: '😺',
-                    type: 'success'
-                };
-            } else if (q.includes('แมว') && q.includes('อายุ')) {
-                return {
-                    text: 'แมวบ้านมีอายุเฉลี่ย 12-15 ปี หากดูแลดีอาจอยู่ได้ถึง 20 ปีเลย!',
-                    icon: '🎂',
-                    type: 'success'
-                };
-            } else if (q.includes('แมว') && (q.includes('เลี้ยง') || q.includes('ดูแล'))) {
-                return {
-                    text: 'ควรให้อาหาร น้ำสะอาด กระบะทราย และพื้นที่ให้แมวได้เล่น รวมถึงพาไปตรวจสุขภาพประจำปี',
-                    icon: '🏡',
-                    type: 'success'
-                };
-            } else if (q.includes('แมว') && (q.includes('พันธุ์') || q.includes('สายพันธุ์'))) {
-                return {
-                    text: 'แมวมีหลายสายพันธุ์ เช่น เปอร์เซีย, สก็อตติชโฟลด์, อเมริกันช็อตแฮร์, ไทย ฯลฯ แต่ละสายพันธุ์มีลักษณะเฉพาะตัว',
-                    icon: '🐈',
-                    type: 'success'
-                };
-            } else if (q.includes('แมว') && (q.includes('ทำหมัน') || q.includes('ฉีดวัคซีน'))) {
-                return {
-                    text: 'ควรพาแมวไปทำหมันและฉีดวัคซีนตามคำแนะนำของสัตวแพทย์ เพื่อสุขภาพที่ดีของแมว',
-                    icon: '💉',
-                    type: 'success'
-                };
-            } else if (q === '') {
-                return {
-                    text: 'กรุณาป้อนคำถามก่อนค่ะ',
-                    icon: '⚠️',
-                    type: 'warning'
-                };
-            } else {
-                return {
-                    text: 'ขออภัยค่ะ ฉันยังไม่มีข้อมูลสำหรับคำถามนี้ ลองถามเรื่องอาหาร, นิสัย, อายุ, การเลี้ยง หรือสายพันธุ์แมวได้นะคะ',
-                    icon: '🤔',
-                    type: 'warning'
-                };
+    <div class="w-full flex justify-center items-center mb-4">
+        <span id="status" class="text-sm font-semibold text-gray-500">สถานะ: พร้อมใช้งาน</span>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div id="objectCount" class="stat-number">0</div>
+            <div class="stat-label">วัตถุที่ตรวจพบ</div>
+        </div>
+        <div class="stat-card">
+            <div id="fps" class="stat-number">0</div>
+            <div class="stat-label">FPS</div>
+        </div>
+        <div class="stat-card">
+            <div id="totalDetections" class="stat-number">0</div>
+            <div class="stat-label">การตรวจจับทั้งหมด</div>
+        </div>
+    </div>
+    
+    <div id="messageBox" class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 rounded-md hidden w-full mt-4" role="alert">
+        <p class="font-bold">ข้อมูล:</p>
+        <p id="messageText"></p>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const statusSpan = document.getElementById('status');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const sensitivitySelect = document.getElementById('sensitivitySelect');
+        const objectCountEl = document.getElementById('objectCount');
+        const fpsEl = document.getElementById('fps');
+        const totalDetectionsEl = document.getElementById('totalDetections');
+
+        let isTracking = false;
+        let animationId;
+        let previousFrame = null;
+        let detectionBoxes = [];
+        let totalDetections = 0;
+        let frameCount = 0;
+        let lastTime = Date.now();
+
+        // Motion detection parameters
+        let sensitivity = 20;
+        const minArea = 500;
+
+        const showMessage = (text, type = 'info') => {
+            messageText.textContent = text;
+            messageBox.className = `border-l-4 p-4 rounded-md w-full mt-4 ${
+                type === 'error' ? 'bg-red-100 border-red-500 text-red-700' : 
+                type === 'success' ? 'bg-green-100 border-green-500 text-green-700' :
+                'bg-blue-100 border-blue-500 text-blue-700'
+            }`;
+            messageBox.classList.remove('hidden');
+            setTimeout(() => messageBox.classList.add('hidden'), 5000);
+        };
+
+        // Initialize camera
+        const initCamera = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                video.srcObject = stream;
+                statusSpan.textContent = 'สถานะ: กล้องพร้อมใช้งาน';
+                
+                video.addEventListener('loadedmetadata', () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    showMessage('กล้องเชื่อมต่อสำเร็จ คลิก "เริ่มการตรวจจับ" เพื่อเริ่มต้น', 'success');
+                });
+            } catch (err) {
+                console.error('ไม่สามารถเข้าถึงกล้องได้:', err);
+                statusSpan.textContent = 'สถานะ: ไม่สามารถเข้าถึงกล้องได้';
+                showMessage('ไม่สามารถเข้าถึงกล้องได้ กรุณาอนุญาตการเข้าถึงกล้อง', 'error');
             }
-        }
+        };
 
-        submitButton.addEventListener('click', () => {
-            const userQuestion = questionInput.value;
-            const answer = getAnswer(userQuestion);
+        // Motion detection algorithm
+        const detectMotion = (currentImageData, previousImageData) => {
+            const current = currentImageData.data;
+            const previous = previousImageData.data;
+            const width = currentImageData.width;
+            const height = currentImageData.height;
+            const motionPixels = [];
 
-            responseText.textContent = answer.text;
-            responseIcon.textContent = answer.icon;
-            responseBox.classList.remove('hidden');
-            responseText.className = 'text-lg font-medium';
-            if (answer.type === 'success') {
-                responseText.classList.add('text-green-700');
-            } else {
-                responseText.classList.add('text-yellow-700');
+            // Compare pixels and find differences
+            for (let i = 0; i < current.length; i += 4) {
+                const currentGray = (current[i] + current[i + 1] + current[i + 2]) / 3;
+                const previousGray = (previous[i] + previous[i + 1] + previous[i + 2]) / 3;
+                
+                if (Math.abs(currentGray - previousGray) > sensitivity) {
+                    const pixelIndex = i / 4;
+                    const x = pixelIndex % width;
+                    const y = Math.floor(pixelIndex / width);
+                    motionPixels.push({ x, y });
+                }
             }
+
+            // Group nearby motion pixels into regions
+            const regions = groupMotionPixels(motionPixels, width, height);
+            return regions.filter(region => region.area > minArea);
+        };
+
+        // Group motion pixels into regions
+        const groupMotionPixels = (pixels, width, height) => {
+            if (pixels.length === 0) return [];
+
+            const regions = [];
+            const visited = new Set();
+            const gridSize = 10;
+
+            // Create a grid to group nearby pixels
+            const grid = {};
+            pixels.forEach(pixel => {
+                const gridX = Math.floor(pixel.x / gridSize);
+                const gridY = Math.floor(pixel.y / gridSize);
+                const key = `${gridX},${gridY}`;
+                
+                if (!grid[key]) grid[key] = [];
+                grid[key].push(pixel);
+            });
+
+            // Find connected components in the grid
+            Object.keys(grid).forEach(key => {
+                if (visited.has(key)) return;
+
+                const region = { pixels: [], minX: width, minY: height, maxX: 0, maxY: 0 };
+                const queue = [key];
+                visited.add(key);
+
+                while (queue.length > 0) {
+                    const currentKey = queue.shift();
+                    const [gx, gy] = currentKey.split(',').map(Number);
+                    
+                    if (grid[currentKey]) {
+                        grid[currentKey].forEach(pixel => {
+                            region.pixels.push(pixel);
+                            region.minX = Math.min(region.minX, pixel.x);
+                            region.minY = Math.min(region.minY, pixel.y);
+                            region.maxX = Math.max(region.maxX, pixel.x);
+                            region.maxY = Math.max(region.maxY, pixel.y);
+                        });
+                    }
+
+                    // Check adjacent grid cells
+                    for (let dx = -1; dx <= 1; dx++) {
+                        for (let dy = -1; dy <= 1; dy++) {
+                            const neighborKey = `${gx + dx},${gy + dy}`;
+                            if (!visited.has(neighborKey) && grid[neighborKey]) {
+                                visited.add(neighborKey);
+                                queue.push(neighborKey);
+                            }
+                        }
+                    }
+                }
+
+                region.area = (region.maxX - region.minX) * (region.maxY - region.minY);
+                region.centerX = (region.minX + region.maxX) / 2;
+                region.centerY = (region.minY + region.maxY) / 2;
+                
+                if (region.area > 0) {
+                    regions.push(region);
+                }
+            });
+
+            return regions;
+        };
+
+        // Draw detection boxes
+        const drawDetections = (detections) => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            detections.forEach((detection, index) => {
+                const x = detection.minX;
+                const y = detection.minY;
+                const width = detection.maxX - detection.minX;
+                const height = detection.maxY - detection.minY;
+
+                // Draw bounding box
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x, y, width, height);
+
+                // Draw filled background
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+                ctx.fillRect(x, y, width, height);
+
+                // Draw label
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(x, y - 25, 80, 20);
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 12px Inter';
+                ctx.fillText(`วัตถุ ${index + 1}`, x + 5, y - 10);
+
+                // Draw center point
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(detection.centerX, detection.centerY, 3, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+        };
+
+        // Main tracking loop
+        const trackObjects = () => {
+            if (!isTracking) return;
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const currentImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+            if (previousFrame) {
+                const detections = detectMotion(currentImageData, previousFrame);
+                drawDetections(detections);
+                
+                objectCountEl.textContent = detections.length;
+                if (detections.length > 0) {
+                    totalDetections++;
+                    totalDetectionsEl.textContent = totalDetections;
+                }
+            }
+
+            previousFrame = currentImageData;
+
+            // Calculate FPS
+            frameCount++;
+            const currentTime = Date.now();
+            if (currentTime - lastTime >= 1000) {
+                fpsEl.textContent = frameCount;
+                frameCount = 0;
+                lastTime = currentTime;
+            }
+
+            animationId = requestAnimationFrame(trackObjects);
+        };
+
+        // Event listeners
+        startBtn.addEventListener('click', () => {
+            if (!video.srcObject) {
+                showMessage('กรุณารอให้กล้องเชื่อมต่อก่อน', 'error');
+                return;
+            }
+            
+            isTracking = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            statusSpan.textContent = 'สถานะ: กำลังตรวจจับวัตถุ...';
+            showMessage('เริ่มการตรวจจับวัตถุแล้ว เคลื่อนไหวหน้ากล้องเพื่อทดสอบ', 'success');
+            trackObjects();
         });
 
-        questionInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                submitButton.click();
+        stopBtn.addEventListener('click', () => {
+            isTracking = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            statusSpan.textContent = 'สถานะ: หยุดการตรวจจับ';
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
             }
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            objectCountEl.textContent = '0';
+            showMessage('หยุดการตรวจจับวัตถุแล้ว', 'info');
         });
-    </script>
-</body>
+
+        sensitivitySelect.addEventListener('change', (e) => {
+            sensitivity = parseInt(e.target.value);
+            showMessage(`ปรับความไวการตรวจจับเป็น: ${e.target.options[e.target.selectedIndex].text}`, 'info');
+        });
+
+        // Initialize the application
+        await initCamera();
+    });
+</script>
+
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'983659ca64fb7b54',t:'MTc1ODU5MTgwMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
